@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FRAMEBIRD — Visual study 01</title><link rel="stylesheet" href="style.css"></head>
+<body><main>
+  <header><a class="wordmark" href="#game">FRAMEBIRD<span class="mark">·</span></a><span class="edition">PLAY STUDY <i> / </i> 001</span><div class="header-actions"><button id="archive-open">수집 기록 ▤</button><button id="sound" aria-pressed="true">소리 켜짐 <span>♪</span></button><button id="fullscreen" aria-pressed="false">전체화면 ⛶</button></div></header>
+  <section class="stage" aria-label="게임 영역"><canvas id="game" width="1200" height="760" tabindex="0" aria-label="스페이스 또는 클릭으로 날기. 바깥 세계에서 방향키로 이동. P로 일시정지, R로 다시 시작."></canvas>
+    <div id="overlay"><p class="eyebrow" id="overlay-label">A FLIGHT THROUGH DATA</p><h1 id="overlay-title">FRAMEBIRD</h1><p id="overlay-desc">원형 구간 안에서 클릭이나 스페이스를 연타해 동기화하세요.</p><div class="start-controls" id="start-controls"><span><kbd>SPACE</kbd> / 클릭 · 날기·동기화</span><span><kbd>← →</kbd> · 바깥 세계 방향</span><span><kbd>↑ ↓</kbd> · 상승 / 하강</span><span><kbd>P</kbd> 일시정지 · <kbd>R</kbd> 다시 시작</span></div><button id="play">비행 시작 <span>↗</span></button></div>
+    <div class="stage-meta"><span><span id="current-index">02</span> <i>—</i> <span id="current-name">SCROLL FEED</span></span><span id="status">READY TO FLY</span></div>
+  </section>
+  <div class="toolbar"><p><kbd>SPACE</kbd> / 클릭 <span>날기</span><b>·</b><kbd>← → ↑ ↓</kbd> <span>바깥 세계 이동</span><b>·</b><kbd>P</kbd> <span>일시정지</span><b>·</b><kbd>R</kbd> <span>다시 시작</span><span id="outside-controls" hidden></span></p><button id="pause" disabled>일시정지 Ⅱ</button></div>
+  <p id="world-progress" role="status" hidden></p>
+  <footer><span>MILESTONE 02 <i> / </i> FRAME PROTOTYPE</span><a href="SOURCE.md" target="_blank" rel="noopener">SOURCE & LICENSE ↗</a></footer>
+  <dialog id="archive-dialog" aria-labelledby="archive-title"><div class="archive-heading"><div><p class="eyebrow">FIELD NOTES</p><h2 id="archive-title">수집 기록</h2></div><button id="archive-close" aria-label="수집 기록 닫기">✕</button></div><p id="archive-count"></p><ol id="archive-list"></ol></dialog>
+</main><script type="module" src="src/main.js"></script></body></html>
+
