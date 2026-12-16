@@ -9,7 +9,7 @@ import {entryX,exitX,puzzleGates,enteringPuzzle,inChargeZone} from './puzzle.js'
 import {collectionDuration,slotFillTime} from './messages.js';
 export class Game {
   constructor(sound){this.sound=sound;this.style=1;this.best=0;this.bird=new Bird();this.obstacles=new Obstacles();this.boundary=new Boundary();this.camera=new Camera();this.reset();}
-  reset(){this.bird.reset();this.obstacles.reset();this.boundary.reset();this.camera.reset();this.score=0;this.distance=0;this.state='ready';this.phase='filtered';this.revealTime=0;this.discovered=new Set();this.visited=new Set();this.collected=new Set();this.collectionTime=0;this.collectionKind=null;this.cleared=false;this.steer=0;this.lift=0;this.altitude=0;this.colorProgress=0;this.worldNotice=0;this.lastWorld=null;this.pulse=0;this.endingTime=0;this.inStream=false;this.scan=0;this.scanSite=null;this.signalIndex=0;this.worldTime=0;this.nearbySite=null;this.gateCooldown=0;this.gateFlash=0;this.puzzleSite=null;this.puzzleTime=0;this.puzzleIndex=0;this.retryTime=0;}
+  reset(){this.bird.reset();this.obstacles.reset();this.boundary.reset();this.camera.reset();this.score=0;this.distance=0;this.state='ready';this.phase='filtered';this.revealTime=0;this.discovered=new Set();this.visited=new Set();this.collected=new Set();this.collectionTime=0;this.collectionKind=null;this.cleared=false;this.steer=0;this.lift=0;this.altitude=0;this.colorProgress=0;this.worldNotice=0;this.lastWorld=null;this.pulse=0;this.endingTime=0;this.inStream=false;this.scan=0;this.scanSite=null;this.signalIndex=0;this.worldTime=0;this.nearbySite=null;this.gateCooldown=0;this.gateFlash=0;this.puzzleSite=null;this.puzzleTime=0;this.puzzleIndex=0;this.retryTime=0;this.checkpoints=new Map();this.escapeNotice=0;}
   flap(){
     if(this.state==='paused'||this.state==='over')return;
     if(this.state==='ready')this.state='playing';
@@ -18,25 +18,24 @@ export class Game {
       if(gate&&inChargeZone(this.bird,gate)&&!this.retryTime){
         if(this.tapLock>0)return;
         this.tapLock=.075;this.charge++;this.tapIdle=0;this.bird.wing=1;this.sound.play('score');
-        if(this.charge>=gate.required){this.puzzleIndex++;this.charge=0;this.ringFlash=.65;this.sound.play('discover');}
+        if(this.charge>=gate.required){this.puzzleIndex++;this.checkpoints.set(this.puzzleSite.kind,this.puzzleIndex);this.charge=0;this.ringFlash=.65;this.sound.play('discover');}
         return;
       }
     }
     this.bird.flap();this.sound.play('flap');
   }
   beginPuzzle(site,align=true){
-    this.phase='puzzle';this.puzzleSite=site;this.puzzleTime=0;this.puzzleIndex=0;this.retryTime=0;
+    this.phase='puzzle';this.puzzleSite=site;this.puzzleTime=0;this.puzzleIndex=this.checkpoints.get(site.kind)||0;this.retryTime=0;
     this.charge=0;this.tapIdle=0;this.tapLock=0;this.ringFlash=0;
     if(align){this.bird.x=entryX(site);this.bird.y=site.y;this.bird.velocity=0;}
     this.sound.play('open');
   }
+  leavePuzzle(){
+    this.phase='outside';this.puzzleSite=null;this.retryTime=0;this.charge=0;
+    this.escapeNotice=2.5;this.sound.play('edge');
+  }
   updatePuzzle(dt){
     const site=this.puzzleSite;
-    if(this.retryTime>0){
-      this.retryTime=Math.max(0,this.retryTime-dt);
-      if(!this.retryTime){this.beginPuzzle(site);}
-      return;
-    }
     this.puzzleTime+=dt;this.tapLock=Math.max(0,this.tapLock-dt);this.ringFlash=Math.max(0,this.ringFlash-dt);
     this.bird.wing=Math.max(0,this.bird.wing-dt*5);
     const gates=puzzleGates(site,this.puzzleTime),gate=gates[this.puzzleIndex];
@@ -50,9 +49,11 @@ export class Game {
       this.tapIdle+=dt;
       if(this.tapIdle>1&&this.charge>0){this.charge=Math.max(0,this.charge-dt*.8);}
     }
-    if(gate&&this.bird.x>gate.x+gate.radius){this.retryTime=.75;this.sound.play('edge');return;}
+    if(this.bird.y>site.y+500||this.bird.y<site.y-650||(gate&&this.bird.x>gate.x+gate.radius)){
+      this.leavePuzzle();return;
+    }
     if(this.bird.x>=exitX(site)&&this.puzzleIndex===gates.length){
-      this.discovered.add(site.id);this.visited.add(site.kind);this.lastWorld=site.kind;this.worldNotice=4;
+      this.discovered.add(site.id);this.visited.add(site.kind);this.checkpoints.delete(site.kind);this.lastWorld=site.kind;this.worldNotice=4;
       this.pulse=1.8;this.colorFrom=this.colorProgress;this.colorTo=this.visited.size/sites.length;this.sound.play('discover');
       this.collectionKind=site.kind;this.collectionTime=0;
       this.puzzleSite=null;this.phase='collecting';
@@ -90,7 +91,7 @@ export class Game {
       this.revealTime+=dt;this.bird.wing=Math.max(0,this.bird.wing-dt*3);
       if(this.phase==='reveal')this.boundary.advance(dt);
       if(this.phase==='reveal'){this.bird.y-=95*dt;this.bird.x+=35*dt;if(this.revealTime>=C.revealDuration){this.phase='outside';this.bird.velocity=0;}}
-      else{this.worldTime+=dt;const previousX=this.bird.x;
+      else{this.worldTime+=dt;this.escapeNotice=Math.max(0,this.escapeNotice-dt);const previousX=this.bird.x;
         const stream=flightStreams(this.bird.x-800,this.bird.x+800).some(s=>Math.abs(this.bird.x-s.x)<700&&Math.abs(this.bird.y-(s.y+Math.sin((this.bird.x-s.x)/230)*65))<90);
         if(stream&&!this.inStream){this.sound.play('score');}this.inStream=stream;
         this.bird.velocity=Math.min(C.maxFall*.7,this.bird.velocity+((stream?-300:C.outsideGravity)+this.lift*900)*dt);this.bird.velocity=Math.max(C.flap*1.2,this.bird.velocity);this.bird.x+=C.outsideSpeed*(this.steer||1)*(stream?1.65:1)*dt;this.bird.y+=this.bird.velocity*dt;

@@ -49,16 +49,24 @@ test('collection rings follow the rendered bird even while the camera is catchin
   collectionEffects(ctx,g,0);
   const p=birdScreen(g);assert.equal(arcs[0][0],p.x);assert.equal(arcs[0][1],p.y);
 });
-test('charge requires distinct taps inside the moving ring; missed rings retry',()=>{
+test('charge requires distinct taps inside the moving ring; missed rings release the bird',()=>{
   const g=make(),s={...sites[0],id:0};g.beginPuzzle(s);
   const ring=puzzleGates(s,0)[0];assert.notEqual(ring.y,puzzleGates(s,1)[0].y);
   g.bird.x=ring.x;g.bird.y=ring.y;g.bird.velocity=0;g.flap();assert.equal(g.charge,1);
   g.flap();assert.equal(g.charge,1);
   for(let n=0;n<12;n++)g.update(C.step);
   g.flap();assert.equal(g.charge,2);
-  g.bird.x=ring.x+ring.radius+1;g.update(C.step);assert.ok(g.retryTime>0);
-  while(g.retryTime>0)g.update(C.step);
-  assert.equal(g.bird.x,entryX(s));assert.equal(g.charge,0);
+  g.bird.x=ring.x+ring.radius+1;const x=g.bird.x;g.update(C.step);
+  assert.equal(g.phase,'outside');assert.ok(g.bird.x>=x);assert.equal(g.charge,0);
+  g.update(C.step);assert.ok(g.bird.x>x);
+});
+test('falling out preserves completed rings and flight position',()=>{
+  const g=make(),s={...sites[0],id:0};g.beginPuzzle(s);
+  const ring=puzzleGates(s,0)[0];g.bird.x=ring.x;g.bird.y=ring.y;
+  for(let i=0;i<ring.required;i++){g.tapLock=0;g.flap();}
+  assert.equal(g.puzzleIndex,1);g.bird.y=s.y+510;g.bird.velocity=200;
+  g.update(C.step);assert.equal(g.phase,'outside');assert.ok(g.bird.y>s.y+510);
+  g.beginPuzzle(s,false);assert.equal(g.puzzleIndex,1);
 });
 test('all five moving-ring challenges can be charged with repeated taps',()=>{
   const g=make();for(let i=0;i<5;i++)solve(g,i);

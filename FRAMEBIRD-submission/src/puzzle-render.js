@@ -61,17 +61,19 @@ export function puzzleHud(ctx,game){
   let title,detail;
   if(game.phase==='puzzle'){
     title=worldNames[game.puzzleSite.kind];
-    detail=game.retryTime>0?'원형 구간을 놓쳤어요 · 다시 도전':`동기화 ${game.puzzleIndex} / 3 · 원 안에서 클릭 / SPACE 연타`;
+    detail=`동기화 ${game.puzzleIndex} / 3 · 원 안에서 클릭 / SPACE 연타`;
   }else if(game.phase==='outside'){
+    if(game.escapeNotice>0){title='자유 비행';detail='구간을 벗어났어요 · 완료한 동기화는 유지됩니다';}
+    else {
     const candidates=systemSites(game.bird.x-15000,game.bird.x+15000).filter(s=>!game.visited.has(s.kind));
     candidates.sort((a,b)=>Math.hypot(entryX(a)-game.bird.x,a.y-game.bird.y)-Math.hypot(entryX(b)-game.bird.x,b.y-game.bird.y));
     const s=candidates[0];if(s){title=worldNames[s.kind]+' · 통과 구간';detail=`${entryX(s)>game.bird.x?'→':'←'} ${Math.round(Math.abs(entryX(s)-game.bird.x))}   ${s.y<game.bird.y?'↑':'↓'} 높이를 맞춰 입구로`;}
+    }
   }
   if(title){
     ctx.fillStyle='rgba(8,17,29,.84)';ctx.fillRect(26,58,360,74);
     ctx.fillStyle='#91e8d9';ctx.fillRect(26,58,3,74);ctx.textAlign='left';
     ctx.font='bold 20px Arial, sans-serif';ctx.fillStyle='#ecfffa';ctx.fillText(title,42,86);
     ctx.font='15px Arial, sans-serif';ctx.fillStyle='#a9d9d7';ctx.fillText(detail,42,112);
-    if(game.retryTime>0){ctx.fillStyle=`rgba(240,68,68,${game.retryTime*.24})`;ctx.fillRect(0,0,C.viewW,C.viewH);}
   }ctx.restore();
 }
